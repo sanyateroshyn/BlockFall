@@ -424,6 +424,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf9f34ec74dbfc84e9e284e70ad85974, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlockFallGame
+  blockMaterial: {fileID: 2100000, guid: 60840d404544dbf4db45a47129678f10, type: 2}
+  particleMaterial: {fileID: 2100000, guid: 94fe105b0da7f9f438727ba474030c5e, type: 2}
   repeatDelay: 0.17
   repeatRate: 0.05
   softDropInterval: 0.04

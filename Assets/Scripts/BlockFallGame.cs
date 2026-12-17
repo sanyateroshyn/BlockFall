@@ -35,6 +35,10 @@ public class BlockFallGame : MonoBehaviour
         new Color(1.00f, 0.58f, 0.30f), // orange
     };
 
+    [Header("Materials (assets, so their shaders ship in builds)")]
+    [SerializeField] Material blockMaterial;
+    [SerializeField] Material particleMaterial;
+
     [SerializeField] float repeatDelay = 0.17f;
     [SerializeField] float repeatRate = 0.05f;
     [SerializeField] float softDropInterval = 0.04f;
@@ -78,7 +82,7 @@ public class BlockFallGame : MonoBehaviour
 
         fx = GetComponent<BlockFallFeedback>();
         if (fx == null) fx = gameObject.AddComponent<BlockFallFeedback>();
-        fx.Init(Camera.main, hudCanvas, hudFont, frameMaterial, grayMaterial);
+        fx.Init(Camera.main, hudCanvas, hudFont, frameMaterial, grayMaterial, particleMaterial);
     }
 
     void Start()
@@ -90,9 +94,15 @@ public class BlockFallGame : MonoBehaviour
 
     void CreateMaterials()
     {
-        var temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        Material baseMat = temp.GetComponent<Renderer>().sharedMaterial;
-        Destroy(temp);
+        // A material asset referenced from the scene keeps its shader variant in player builds;
+        // the primitive's default material is only a fallback for the Editor.
+        Material baseMat = blockMaterial;
+        if (baseMat == null)
+        {
+            var temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            baseMat = temp.GetComponent<Renderer>().sharedMaterial;
+            Destroy(temp);
+        }
 
         pieceMaterials = new Material[Palette.Length];
         for (int i = 0; i < Palette.Length; i++)
@@ -109,7 +119,9 @@ public class BlockFallGame : MonoBehaviour
     {
         var m = new Material(baseMat) { color = color };
         if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.35f);
-        if (glow > 0f && m.HasProperty("_EmissionColor"))
+        // Every block material uses the emission variant (black when not glowing),
+        // so the build needs only the one variant the base material asset carries.
+        if (m.HasProperty("_EmissionColor"))
         {
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", color * glow);
@@ -477,7 +489,7 @@ public class BlockFallGame : MonoBehaviour
         statsText = MakeText(canvasGo.transform, font, "", 40, main, new Vector2(330, 40), TextAnchor.UpperLeft);
         statsText.lineSpacing = 1.3f;
         var help = MakeText(canvasGo.transform, font,
-            "←  →   move\n↑   rotate\n↓   soft drop\nSpace   hard drop\nR   restart\nM   mute",
+            "Left / Right   move\nUp   rotate\nDown   soft drop\nSpace   hard drop\nR   restart\nM   mute",
             26, dim, new Vector2(330, -220), TextAnchor.UpperLeft);
         help.lineSpacing = 1.3f;
 

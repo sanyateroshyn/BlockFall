@@ -47,8 +47,11 @@ public class BlockFallFeedback : MonoBehaviour
 
     // ---------- Setup ----------
 
-    public void Init(Camera camera, Transform canvas, Font font, Material frame, Material gray)
+    Material particleMaterial;
+
+    public void Init(Camera camera, Transform canvas, Font font, Material frame, Material gray, Material particleMat)
     {
+        particleMaterial = particleMat;
         cam = camera;
         if (cam != null) camBasePos = cam.transform.position;
         frameMaterial = frame;
@@ -134,9 +137,16 @@ public class BlockFallFeedback : MonoBehaviour
         rotation.enabled = true;
         rotation.z = new ParticleSystem.MinMaxCurve(-4f, 4f);
 
-        var shader = Shader.Find("Sprites/Default");
         var renderer = go.GetComponent<ParticleSystemRenderer>();
-        if (shader != null) renderer.sharedMaterial = new Material(shader);
+        if (particleMaterial != null)
+        {
+            renderer.sharedMaterial = particleMaterial;
+        }
+        else
+        {
+            var shader = Shader.Find("Sprites/Default");
+            if (shader != null) renderer.sharedMaterial = new Material(shader);
+        }
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
 
         particles.Play();

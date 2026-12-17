@@ -3,9 +3,50 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | Block Fall</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Block Fall</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
+    <style>
+      #touch-controls { display: none; }
+
+      /* Touch devices: full-screen game with on-screen buttons */
+      body.touch { margin: 0; padding: 0; background: #0d0f14; overflow: hidden; touch-action: none;
+                   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+      body.touch #unity-container { position: fixed; inset: 0; width: 100%; height: 100%; transform: none; left: 0; top: 0;
+                   display: flex; flex-direction: column; }
+      body.touch #unity-fullscreen-container { position: relative; width: 100% !important; flex: 1 1 auto; min-height: 0; }
+      body.touch #unity-canvas { width: 100%; height: 100%; display: block; background: #0d0f14; }
+      body.touch #unity-footer { display: none; }
+      body.touch #touch-controls { display: flex; }
+
+      #touch-controls { justify-content: space-between; align-items: center; gap: 12px; box-sizing: border-box;
+                        padding: 12px max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+      #touch-controls { --b: 64px; }
+      .pad { display: flex; gap: 10px; align-items: center; }
+      .dpad { display: grid; gap: 6px; grid-template-columns: repeat(3, var(--b));
+              grid-template-areas: ". up ." "lt dn rt"; }
+      .tbtn { width: var(--b); height: var(--b); border-radius: 50%; border: 2px solid rgba(255,255,255,0.28);
+              background: rgba(255,255,255,0.10); color: #fff; font: 600 calc(var(--b) * 0.4)/1 system-ui, sans-serif;
+              display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer;
+              padding: 0; -webkit-tap-highlight-color: transparent; }
+      .tbtn.small { width: calc(var(--b) * 0.68); height: calc(var(--b) * 0.68); font-size: calc(var(--b) * 0.26); }
+      .tbtn.big { width: calc(var(--b) * 1.45); height: calc(var(--b) * 1.45); font-size: calc(var(--b) * 0.3);
+                  background: rgba(255,170,60,0.22); border-color: rgba(255,190,110,0.6); }
+      .tbtn.on { background: rgba(120,200,255,0.40); border-color: rgba(160,220,255,0.9); }
+      .col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+
+      /* Portrait: controls under the game */
+      @media (orientation: portrait) {
+        body.touch #unity-fullscreen-container { flex: 0 0 auto; height: min(95vw, 62vh); margin-top: max(24px, env(safe-area-inset-top)); }
+        body.touch #touch-controls { flex: 1 1 auto; --b: min(80px, 19vw); }
+      }
+      /* Landscape: controls float over the bottom corners of the game */
+      @media (orientation: landscape) {
+        body.touch #touch-controls { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+        body.touch #touch-controls .pad, body.touch #touch-controls .col { pointer-events: auto; }
+      }
+    </style>
   </head>
   <body>
     <div id="unity-container" class="unity-desktop">
@@ -20,6 +61,21 @@
           </div>
         </div>
       </div>
+      <div id="touch-controls">
+        <div class="dpad">
+          <button class="tbtn" style="grid-area:up" data-key="ArrowUp" aria-label="Rotate">&#10227;</button>
+          <button class="tbtn" style="grid-area:lt" data-key="ArrowLeft" aria-label="Move left">&#9664;</button>
+          <button class="tbtn" style="grid-area:dn" data-key="ArrowDown" aria-label="Soft drop">&#9660;</button>
+          <button class="tbtn" style="grid-area:rt" data-key="ArrowRight" aria-label="Move right">&#9654;</button>
+        </div>
+        <div class="col">
+          <div class="pad">
+            <button class="tbtn small" data-key="KeyR" aria-label="Restart">R</button>
+            <button class="tbtn small" data-key="KeyM" aria-label="Mute">&#9835;</button>
+          </div>
+          <button class="tbtn big" data-key="Space" aria-label="Hard drop">DROP</button>
+        </div>
+      </div>
       <div id="unity-warning"> </div>
       <div id="unity-footer">
         <div id="unity-logo-title-footer"></div>
@@ -31,12 +87,6 @@
       let canvas = document.querySelector("#unity-canvas");
       let fullscreenContainer = document.querySelector("#unity-fullscreen-container");
 
-      // Shows a temporary message banner/ribbon for a few seconds, or
-      // a permanent error message on top of the canvas if type=='error'.
-      // If type=='warning', a yellow highlight color is used.
-      // Modify or remove this function to customize the visually presented
-      // way that non-critical warnings and error messages are presented to the
-      // user.
       function unityShowBanner(msg, type) {
         var warningBanner = document.querySelector("#unity-warning");
         function updateBannerVisibility() {
@@ -64,61 +114,68 @@
         frameworkUrl: buildUrl + "/web.framework.js.unityweb",
         codeUrl: buildUrl + "/web.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
-
-        // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
-        // you can pass fullscreenElementID: "my-unity-fullscreen-container-id", in this configuration field to
-        // explicitly point to the element tree root that is displayed in fullscreen mode.
         fullscreenElementID: "unity-fullscreen-container",
-
         companyName: "DefaultCompany",
         productName: "Block Fall",
         productVersion: "0.1.0",
         showBanner: unityShowBanner,
-        // errorHandler: function(err, url, line) {
-        //    alert("error " + err + " occurred at line " + line);
-        //    // Return 'true' if you handled this error and don't want Unity
-        //    // to process it further, 'false' otherwise.
-        //    return true;
-        // },
       };
 
-      // By default, Unity keeps WebGL canvas render target size matched with
-      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
-      // Set this to false if you want to decouple this synchronization from
-      // happening inside the engine, and you would instead like to size up
-      // the canvas DOM size and WebGL render target sizes yourself.
-      // config.matchWebGLToCanvasSize = false;
+      // ---- Touch controls: on-screen buttons send the same keys as the keyboard ----
+      var isTouch = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+                    (window.matchMedia && matchMedia("(pointer: coarse)").matches) ||
+                    new URLSearchParams(location.search).has("touch");
+      var KEYS = {
+        ArrowLeft:  { key: "ArrowLeft",  keyCode: 37 },
+        ArrowRight: { key: "ArrowRight", keyCode: 39 },
+        ArrowUp:    { key: "ArrowUp",    keyCode: 38 },
+        ArrowDown:  { key: "ArrowDown",  keyCode: 40 },
+        Space:      { key: " ",          keyCode: 32 },
+        KeyR:       { key: "r",          keyCode: 82 },
+        KeyM:       { key: "m",          keyCode: 77 }
+      };
+      function sendKey(type, code) {
+        var k = KEYS[code];
+        var e = new KeyboardEvent(type, { key: k.key, code: code, bubbles: true, cancelable: true });
+        Object.defineProperty(e, "keyCode", { get: function() { return k.keyCode; } });
+        Object.defineProperty(e, "which", { get: function() { return k.keyCode; } });
+        canvas.dispatchEvent(e);
+      }
+      function setupTouchControls() {
+        document.body.classList.add("touch");
+        document.querySelectorAll("#touch-controls .tbtn").forEach(function(btn) {
+          var code = btn.dataset.key, down = false;
+          function press(ev) {
+            ev.preventDefault();
+            if (down) return;
+            down = true; btn.classList.add("on");
+            if (btn.setPointerCapture && ev.pointerId !== undefined) btn.setPointerCapture(ev.pointerId);
+            sendKey("keydown", code);
+          }
+          function release(ev) {
+            if (ev) ev.preventDefault();
+            if (!down) return;
+            down = false; btn.classList.remove("on");
+            sendKey("keyup", code);
+          }
+          btn.addEventListener("pointerdown", press);
+          btn.addEventListener("pointerup", release);
+          btn.addEventListener("pointercancel", release);
+          btn.addEventListener("lostpointercapture", release);
+          btn.addEventListener("contextmenu", function(ev) { ev.preventDefault(); });
+        });
+        document.addEventListener("gesturestart", function(ev) { ev.preventDefault(); });
+      }
 
-      // If you would like all file writes inside Unity Application.persistentDataPath
-      // directory to automatically persist so that the contents are remembered when
-      // the user revisits the site the next time, uncomment the following line:
-      // config.autoSyncPersistentDataPath = true;
-      // This autosyncing is currently not the default behavior to avoid regressing
-      // existing user projects that might rely on the earlier manual
-      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
-      // expected to change.
-
-      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        // Mobile device style: fill the whole browser client area with the game canvas:
-
-        var meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
-        document.getElementsByTagName('head')[0].appendChild(meta);
+      if (isTouch) {
+        setupTouchControls();
         document.querySelector("#unity-container").className = "unity-mobile";
         canvas.className = "unity-mobile";
-
-        // To lower canvas resolution on mobile devices to gain some
-        // performance, uncomment the following line:
-        // config.devicePixelRatio = 1;
-
-
       } else {
         // Desktop style: Render the game canvas container in a window that can be maximized to fullscreen:
         fullscreenContainer.style.width = "960px";
         fullscreenContainer.style.height = "600px";
       }
-
 
       var script = document.createElement("script");
       script.src = loaderUrl;
@@ -134,17 +191,15 @@
             loadingContainer.style.display = "none";
           }
         }).then((unityInstance) => {
-                document.querySelector("#unity-fullscreen-button").onclick = () => {
-                  unityInstance.SetFullscreen(1);
-                };
-
-              }).catch((message) => {
-                alert(message);
-              });
-            };
+          document.querySelector("#unity-fullscreen-button").onclick = () => {
+            unityInstance.SetFullscreen(1);
+          };
+        }).catch((message) => {
+          alert(message);
+        });
+      };
 
       document.body.appendChild(script);
-
     </script>
   </body>
 </html>

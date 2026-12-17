@@ -63,15 +63,15 @@
       </div>
       <div id="touch-controls">
         <div class="dpad">
-          <button class="tbtn" style="grid-area:up" data-key="ArrowUp" aria-label="Rotate">&#10227;</button>
+          <button class="tbtn" style="grid-area:up" data-key="ArrowUp" aria-label="Rotate"><span style="font-size:1.35em">&#8635;</span></button>
           <button class="tbtn" style="grid-area:lt" data-key="ArrowLeft" aria-label="Move left">&#9664;</button>
           <button class="tbtn" style="grid-area:dn" data-key="ArrowDown" aria-label="Soft drop">&#9660;</button>
           <button class="tbtn" style="grid-area:rt" data-key="ArrowRight" aria-label="Move right">&#9654;</button>
         </div>
         <div class="col">
           <div class="pad">
-            <button class="tbtn small" data-key="KeyR" aria-label="Restart">R</button>
-            <button class="tbtn small" data-key="KeyM" aria-label="Mute">&#9835;</button>
+            <button class="tbtn small" data-msg="StartGame" aria-label="Restart">R</button>
+            <button class="tbtn small" data-msg="ToggleMute" aria-label="Mute">&#9835;</button>
           </div>
           <button class="tbtn big" data-key="Space" aria-label="Hard drop">DROP</button>
         </div>
@@ -122,6 +122,7 @@
       };
 
       // ---- Touch controls: on-screen buttons send the same keys as the keyboard ----
+      var gameInstance = null;
       var isTouch = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
                     (window.matchMedia && matchMedia("(pointer: coarse)").matches) ||
                     new URLSearchParams(location.search).has("touch");
@@ -144,9 +145,16 @@
       function setupTouchControls() {
         document.body.classList.add("touch");
         document.querySelectorAll("#touch-controls .tbtn").forEach(function(btn) {
-          var code = btn.dataset.key, down = false;
+          var code = btn.dataset.key, msg = btn.dataset.msg, down = false;
           function press(ev) {
             ev.preventDefault();
+            if (msg) {
+              // Restart and mute call the game directly: letter keys are unreliable on iOS browsers.
+              btn.classList.add("on");
+              setTimeout(function() { btn.classList.remove("on"); }, 150);
+              if (gameInstance) gameInstance.SendMessage("BlockFallGame", msg);
+              return;
+            }
             if (down) return;
             down = true; btn.classList.add("on");
             if (btn.setPointerCapture && ev.pointerId !== undefined) btn.setPointerCapture(ev.pointerId);
@@ -154,7 +162,7 @@
           }
           function release(ev) {
             if (ev) ev.preventDefault();
-            if (!down) return;
+            if (msg || !down) return;
             down = false; btn.classList.remove("on");
             sendKey("keyup", code);
           }
@@ -191,6 +199,7 @@
             loadingContainer.style.display = "none";
           }
         }).then((unityInstance) => {
+          gameInstance = unityInstance;
           document.querySelector("#unity-fullscreen-button").onclick = () => {
             unityInstance.SetFullscreen(1);
           };
